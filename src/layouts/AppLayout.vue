@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount } from 'vue'
 import { useActivityStore } from '../stores/activityStore'
 import { clock, refreshClock } from '../composables/clock'
 import { checkReminders } from '../services/reminderNotifications'
+import AppDialog from '../components/base/AppDialog.vue'
 import SidebarNav from '../components/navigation/SidebarNav.vue'
 import MobileNav from '../components/navigation/MobileNav.vue'
 import { storageStatus } from '../services/storageService'
@@ -34,5 +35,6 @@ onBeforeUnmount(() => {
       <RouterView />
     </main>
     <MobileNav />
+    <AppDialog />
   </div>
 </template>

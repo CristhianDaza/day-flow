@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { confirmDialog } from '../../services/dialogService'
 import BaseButton from '../base/BaseButton.vue'
 import ActivityStatusBadge from './ActivityStatusBadge.vue'
 import { PRIORITY_LABELS, REPEAT_LABELS, TYPE_LABELS } from '../../constants/activityTypes'
@@ -16,11 +17,17 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-completed', 'toggle-routine-item', 'edit', 'delete'])
 
-function confirmDelete() {
-  const message = props.activity.repeat !== 'none'
-    ? `¿Eliminar “${props.activity.title}” y todas sus repeticiones?`
-    : `¿Eliminar “${props.activity.title}”?`
-  if (window.confirm(message)) emit('delete', props.activity.id)
+async function confirmDelete() {
+  const activity = props.activity
+  const confirmed = await confirmDialog({
+    title: 'Eliminar actividad',
+    message: activity.repeat !== 'none'
+      ? `¿Eliminar “${activity.title}” y todas sus repeticiones? Esta acción no se puede deshacer.`
+      : `¿Eliminar “${activity.title}”? Esta acción no se puede deshacer.`,
+    confirmLabel: 'Eliminar',
+    danger: true,
+  })
+  if (confirmed) emit('delete', activity.id)
 }
 
 const overdue = computed(() => {

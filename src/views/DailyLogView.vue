@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import BaseCard from '../components/base/BaseCard.vue'
 import BaseButton from '../components/base/BaseButton.vue'
@@ -7,11 +7,23 @@ import DailyLogEditor from '../components/daily-log/DailyLogEditor.vue'
 import SummaryCard from '../components/dashboard/SummaryCard.vue'
 import { useDailyLogStore } from '../stores/dailyLogStore'
 import { exportBackup, restoreBackup } from '../services/storageService'
+import { confirmDialog } from '../services/dialogService'
 import { getTodayDate, formatDisplayDate } from '../utils/dates'
 
 const dailyLogStore = useDailyLogStore()
 const selectedDate = ref(getTodayDate())
-const content = ref(dailyLogStore.getLogByDate(selectedDate.value)?.content || '')
+const DRAFT_KEY = 'dayflow.dailyLogDrafts'
+let drafts = {}
+try {
+  const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}')
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) drafts = saved
+} catch {
+  // The current note remains editable even if drafts cannot be read.
+}
+function draftFor(date) {
+  return typeof drafts[date] === 'string' ? drafts[date] : dailyLogStore.getLogByDate(date)?.content || ''
+}
+const content = ref(draftFor(selectedDate.value))
 const message = ref('')
 const errorMessage = ref('')
 const fileInput = ref(null)
@@ -20,18 +32,50 @@ const isDirty = computed(() => content.value !== (currentLog.value?.content || '
 const wordCount = computed(() => content.value.trim() ? content.value.trim().split(/\s+/).length : 0)
 const selectedStatus = computed(() => isDirty.value ? 'Sin guardar' : currentLog.value?.content?.trim() ? 'Listo' : 'Vacío')
 
-function confirmDiscard() {
-  return !isDirty.value || window.confirm('Tienes cambios sin guardar en esta nota. ¿Quieres descartarlos?')
+function persistDrafts() {
+  try {
+    if (Object.keys(drafts).length) localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts))
+    else localStorage.removeItem(DRAFT_KEY)
+    return true
+  } catch {
+    errorMessage.value = 'No se pudo guardar el borrador. Guarda el registro antes de salir.'
+    return false
+  }
 }
 
-function changeDate(event) {
-  const nextDate = event.target.value
-  if (!nextDate || !confirmDiscard()) {
-    event.target.value = selectedDate.value
-    return
+function removeDraft(date) {
+  delete drafts[date]
+  return persistDrafts()
+}
+
+watch(content, (value) => {
+  if (value === (dailyLogStore.getLogByDate(selectedDate.value)?.content || '')) {
+    if (Object.hasOwn(drafts, selectedDate.value)) removeDraft(selectedDate.value)
+  } else {
+    drafts[selectedDate.value] = value
+    persistDrafts()
   }
+}, { flush: 'sync' })
+
+async function confirmDiscard() {
+  if (!isDirty.value) return true
+  const confirmed = await confirmDialog({
+    title: 'Cambios sin guardar',
+    message: 'Tienes cambios sin guardar en esta nota. ¿Quieres descartarlos?',
+    confirmLabel: 'Descartar cambios',
+    danger: true,
+  })
+  return confirmed
+}
+
+async function changeDate(event) {
+  const nextDate = event.target.value
+  event.target.value = selectedDate.value
+  if (!nextDate || nextDate === selectedDate.value || !(await confirmDiscard())) return
+  removeDraft(selectedDate.value)
   selectedDate.value = nextDate
-  content.value = dailyLogStore.getLogByDate(nextDate)?.content || ''
+  content.value = draftFor(nextDate)
+  event.target.value = nextDate
   message.value = ''
   errorMessage.value = ''
 }
@@ -39,6 +83,7 @@ function changeDate(event) {
 function saveLog() {
   try {
     dailyLogStore.saveLog(selectedDate.value, content.value)
+    removeDraft(selectedDate.value)
     message.value = 'Registro guardado.'
     errorMessage.value = ''
   } catch {
@@ -73,21 +118,27 @@ async function importBackup(event) {
   }
   try {
     const backup = JSON.parse(await file.text())
-    if (!confirmDiscard()) return
-    if (!window.confirm('La restauración reemplazará todas tus actividades, categorías y registros de este navegador. ¿Deseas continuar?')) return
+    if (!(await confirmDiscard())) return
+    const confirmed = await confirmDialog({
+      title: 'Restaurar respaldo',
+      message: 'La restauración reemplazará todas tus actividades, categorías y registros guardados en este navegador.',
+      confirmLabel: 'Restaurar respaldo',
+      danger: true,
+    })
+    if (!confirmed) return
     restoreBackup(backup)
+    removeDraft(selectedDate.value)
     window.location.reload()
   } catch (error) {
     errorMessage.value = error instanceof SyntaxError ? 'El archivo no contiene JSON válido.' : error.message
   }
 }
 
-function beforeUnload(event) {
-  if (isDirty.value) event.preventDefault()
-}
-onBeforeRouteLeave(() => confirmDiscard())
-onMounted(() => window.addEventListener('beforeunload', beforeUnload))
-onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
+onBeforeRouteLeave(async () => {
+  const confirmed = await confirmDiscard()
+  if (confirmed && isDirty.value) removeDraft(selectedDate.value)
+  return confirmed
+})
 </script>
 
 <template>
@@ -117,7 +168,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
           <input id="daily-date" class="input" type="date" :value="selectedDate" required @input="changeDate" />
         </label>
         <DailyLogEditor v-model="content" @save="saveLog" />
-        <p v-if="isDirty" class="muted" role="status">Tienes cambios sin guardar.</p>
+        <p v-if="isDirty" class="muted" role="status">Tienes cambios sin guardar. El borrador se conserva en este navegador.</p>
         <p v-if="message" class="save-message" role="status">{{ message }}</p>
         <p v-if="errorMessage" class="storage-error" role="alert">{{ errorMessage }}</p>
       </BaseCard>

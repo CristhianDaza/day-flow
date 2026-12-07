@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '../../services/dialogService'
 import BaseButton from '../base/BaseButton.vue'
 
 defineProps({
@@ -9,10 +10,14 @@ defineProps({
 })
 
 const emit = defineEmits(['edit', 'delete'])
-function confirmDelete(category) {
-  if (window.confirm(`¿Eliminar la categoría “${category.name}”? Sus actividades pasarán a “Otro”.`)) {
-    emit('delete', category.id)
-  }
+async function confirmDelete(category) {
+  const confirmed = await confirmDialog({
+    title: 'Eliminar categoría',
+    message: `¿Eliminar “${category.name}”? Sus actividades pasarán a “Otro”.`,
+    confirmLabel: 'Eliminar',
+    danger: true,
+  })
+  if (confirmed) emit('delete', category.id)
 }
 </script>
 
