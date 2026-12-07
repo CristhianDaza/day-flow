@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import BaseButton from '../base/BaseButton.vue'
 import ActivityStatusBadge from './ActivityStatusBadge.vue'
 import { PRIORITY_LABELS, REPEAT_LABELS, TYPE_LABELS } from '../../constants/activityTypes'
-import { formatDisplayDate, isBeforeNow } from '../../utils/dates'
+import { formatDisplayDate, formatDateInput, isBeforeNow } from '../../utils/dates'
 import { clock } from '../../composables/clock'
 
 const props = defineProps({
@@ -23,12 +23,12 @@ function confirmDelete() {
   if (window.confirm(message)) emit('delete', props.activity.id)
 }
 
-const overdue = computed(
-  () =>
-    props.activity.type === 'reminder' &&
-    !props.activity.completed &&
-    isBeforeNow(props.activity.occurrenceDate || props.activity.date, props.activity.time, clock.value),
-)
+const overdue = computed(() => {
+  if (props.activity.completed) return false
+  const date = props.activity.occurrenceDate || props.activity.date
+  if (props.activity.type === 'task') return date < formatDateInput(clock.value)
+  return props.activity.type === 'reminder' && isBeforeNow(date, props.activity.time, clock.value)
+})
 </script>
 
 <template>

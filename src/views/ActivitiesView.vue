@@ -5,6 +5,9 @@ import BaseButton from '../components/base/BaseButton.vue'
 import ActivityForm from '../components/activities/ActivityForm.vue'
 import ActivityFilters from '../components/activities/ActivityFilters.vue'
 import ActivityList from '../components/activities/ActivityList.vue'
+import HabitHistory from '../components/activities/HabitHistory.vue'
+import { getOverdueTasks } from '../utils/progress'
+import { clock } from '../composables/clock'
 import SummaryCard from '../components/dashboard/SummaryCard.vue'
 import { useActivityStore } from '../stores/activityStore'
 import { useCategoryStore } from '../stores/categoryStore'
@@ -32,6 +35,8 @@ const filters = reactive({
   category: '',
   type: props.lockedType || '',
   status: '',
+  query: '',
+  priority: '',
 })
 
 const filteredActivities = computed(() =>
@@ -40,6 +45,13 @@ const filteredActivities = computed(() =>
     type: props.lockedType || filters.type,
   }),
 )
+const overdueTasks = computed(() => getOverdueTasks(activityStore.activities, clock.value, {
+  query: filters.query,
+  priority: filters.priority,
+  category: filters.category,
+}))
+const showAllOverdue = ref(false)
+const visibleOverdue = computed(() => showAllOverdue.value ? overdueTasks.value : overdueTasks.value.slice(0, 6))
 const visiblePending = computed(() => filteredActivities.value.filter((activity) => !activity.completed).length)
 const visibleCompleted = computed(() => filteredActivities.value.filter((activity) => activity.completed).length)
 
@@ -120,6 +132,28 @@ watch(
         icon="done"
       />
     </div>
+
+    <HabitHistory v-if="lockedType === 'habit'" />
+
+    <BaseCard v-if="lockedType === 'task'" class="stack">
+      <div>
+        <h2>Tareas vencidas</h2>
+        <p class="muted">Pendientes anteriores a hoy. En tareas repetidas se muestran los últimos 30 días. Aplican búsqueda, categoría y prioridad.</p>
+      </div>
+      <ActivityList
+        :activities="visibleOverdue"
+        :categories="categoryStore.categories"
+        empty-title="No hay tareas vencidas"
+        empty-message="No hay pendientes vencidos con estos filtros."
+        @toggle-completed="activityStore.toggleCompleted"
+        @toggle-routine-item="activityStore.toggleRoutineItem($event.activityId, $event.itemId, $event.date)"
+        @edit="editActivity"
+        @delete="activityStore.deleteActivity"
+      />
+      <BaseButton v-if="overdueTasks.length > 6" variant="secondary" @click="showAllOverdue = !showAllOverdue">
+        {{ showAllOverdue ? 'Mostrar menos' : `Ver todas (${overdueTasks.length})` }}
+      </BaseButton>
+    </BaseCard>
 
     <BaseCard class="stack">
       <div class="section-heading">

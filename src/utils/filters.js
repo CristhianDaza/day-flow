@@ -40,7 +40,10 @@ export function filterActivities(activities, filters = {}) {
       const matchesStatus = !filters.status ||
         (filters.status === 'completed' && activity.completed) ||
         (filters.status === 'pending' && !activity.completed)
-      return matchesCategory && matchesType && matchesStatus
+      const matchesPriority = !filters.priority || activity.priority === filters.priority
+      const query = (filters.query || '').trim().toLocaleLowerCase('es')
+      const matchesQuery = !query || activity.title.toLocaleLowerCase('es').includes(query)
+      return matchesCategory && matchesType && matchesStatus && matchesPriority && matchesQuery
     })
 }
 

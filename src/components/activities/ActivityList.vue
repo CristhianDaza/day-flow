@@ -33,7 +33,7 @@ function findCategory(name) {
     <ActivityCard
       v-for="activity in activities"
       v-else
-      :key="activity.id"
+      :key="`${activity.id}-${activity.occurrenceDate || activity.date}`"
       :activity="activity"
       :category="findCategory(activity.category)"
       @toggle-completed="$emit('toggle-completed', $event)"

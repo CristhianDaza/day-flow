@@ -2,7 +2,7 @@
 import BaseButton from '../base/BaseButton.vue'
 import BaseInput from '../base/BaseInput.vue'
 import BaseSelect from '../base/BaseSelect.vue'
-import { ACTIVITY_TYPES } from '../../constants/activityTypes'
+import { ACTIVITY_TYPES, PRIORITIES } from '../../constants/activityTypes'
 import { getTodayDate } from '../../utils/dates'
 
 defineProps({
@@ -28,6 +28,20 @@ defineEmits(['update:modelValue'])
   </div>
   <p v-if="!modelValue.date" class="muted">Las actividades repetidas se muestran una vez, con su fecha inicial.</p>
   <div class="filters">
+    <BaseInput
+      id="filter-search"
+      label="Buscar por título"
+      placeholder="Buscar actividad"
+      :model-value="modelValue.query"
+      @update:model-value="$emit('update:modelValue', { ...modelValue, query: $event })"
+    />
+    <BaseSelect
+      id="filter-priority"
+      label="Prioridad"
+      :model-value="modelValue.priority"
+      :options="[{ value: '', label: 'Todas' }, ...PRIORITIES]"
+      @update:model-value="$emit('update:modelValue', { ...modelValue, priority: $event })"
+    />
     <BaseInput
       id="filter-date"
       label="Fecha"
@@ -63,7 +77,7 @@ defineEmits(['update:modelValue'])
     />
     <BaseButton
       variant="ghost"
-      @click="$emit('update:modelValue', { date: '', category: '', type: lockedType || '', status: '' })"
+      @click="$emit('update:modelValue', { date: '', category: '', type: lockedType || '', status: '', query: '', priority: '' })"
     >
       Limpiar filtros
     </BaseButton>
