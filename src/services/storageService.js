@@ -9,22 +9,32 @@ function reportError(message) {
 }
 
 export function readCollection(key, fallback = []) {
+  let value
   try {
     const rawValue = localStorage.getItem(key)
     if (rawValue === null) return fallback
-    const value = JSON.parse(rawValue)
-    if (!Array.isArray(value)) throw new Error('Formato inválido')
-    return value
-  } catch (error) {
+    value = JSON.parse(rawValue)
+  } catch {
     blockedKeys.add(key)
     reportError('No se pudieron leer algunos datos guardados. Evita realizar cambios y recupera un respaldo.')
     return fallback
   }
+
+  if (!Array.isArray(value)) {
+    blockedKeys.add(key)
+    reportError('No se pudieron leer algunos datos guardados. Evita realizar cambios y recupera un respaldo.')
+    return fallback
+  }
+  return value
 }
 
 export function writeCollection(key, value) {
+  if (blockedKeys.has(key)) {
+    reportError('No se pudieron guardar los cambios. Revisa el espacio o los permisos del navegador y crea un respaldo si es posible.')
+    throw new Error('La colección no se pudo leer')
+  }
+
   try {
-    if (blockedKeys.has(key)) throw new Error('La colección no se pudo leer')
     localStorage.setItem(key, JSON.stringify(value))
   } catch (error) {
     reportError('No se pudieron guardar los cambios. Revisa el espacio o los permisos del navegador y crea un respaldo si es posible.')

@@ -209,6 +209,7 @@
 }
 
 .progress-ring {
+  --progress: 0%;
   display: grid;
   width: min(4.5rem, 100%);
   aspect-ratio: 1;

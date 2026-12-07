@@ -59,13 +59,12 @@ watch(content, (value) => {
 
 async function confirmDiscard() {
   if (!isDirty.value) return true
-  const confirmed = await confirmDialog({
+  return confirmDialog({
     title: 'Cambios sin guardar',
     message: 'Tienes cambios sin guardar en esta nota. ¿Quieres descartarlos?',
     confirmLabel: 'Descartar cambios',
     danger: true,
   })
-  return confirmed
 }
 
 async function changeDate(event) {
