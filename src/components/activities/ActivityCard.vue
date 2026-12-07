@@ -19,7 +19,7 @@ const overdue = computed(
   () =>
     props.activity.type === 'reminder' &&
     !props.activity.completed &&
-    isBeforeNow(props.activity.date, props.activity.time),
+    isBeforeNow(props.activity.occurrenceDate || props.activity.date, props.activity.time),
 )
 </script>
 
@@ -37,9 +37,9 @@ const overdue = computed(
           <span>{{ TYPE_LABELS[activity.type] }}</span>
           <span>{{ activity.category }}</span>
           <span>{{ PRIORITY_LABELS[activity.priority] }}</span>
-          <span>{{ formatDisplayDate(activity.date) }}</span>
+          <span>{{ formatDisplayDate(activity.occurrenceDate || activity.date) }}</span>
           <span v-if="activity.time">{{ activity.time }}</span>
-          <span>{{ REPEAT_LABELS[activity.repeat] }}</span>
+          <span>{{ activity.repeat === 'custom' ? `Cada ${activity.repeatInterval} días` : REPEAT_LABELS[activity.repeat] }}</span>
         </div>
       </div>
     </div>
@@ -49,14 +49,14 @@ const overdue = computed(
         <input
           type="checkbox"
           :checked="item.completed"
-          @change="$emit('toggle-routine-item', { activityId: activity.id, itemId: item.id })"
+          @change="$emit('toggle-routine-item', { activityId: activity.id, itemId: item.id, date: activity.occurrenceDate })"
         />
         <span>{{ item.title }}</span>
       </label>
     </div>
 
     <div class="activity-actions">
-      <BaseButton variant="ghost" @click="$emit('toggle-completed', activity.id)">
+      <BaseButton variant="ghost" @click="$emit('toggle-completed', { id: activity.id, date: activity.occurrenceDate })">
         {{ activity.completed ? 'Reabrir' : 'Completar' }}
       </BaseButton>
       <BaseButton variant="secondary" @click="$emit('edit', activity)">Editar</BaseButton>

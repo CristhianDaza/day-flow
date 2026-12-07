@@ -28,7 +28,7 @@ const form = reactive({
   date: getTodayDate(),
   time: '',
   repeat: 'none',
-  completed: false,
+  repeatInterval: 1,
   routineItemsText: '',
 })
 
@@ -46,23 +46,23 @@ function fillForm(activity) {
   form.date = activity?.date || getTodayDate()
   form.time = activity?.time || ''
   form.repeat = activity?.repeat || 'none'
-  form.completed = Boolean(activity?.completed)
+  form.repeatInterval = activity?.repeatInterval || 1
   form.routineItemsText = activity?.routineItems?.map((item) => item.title).join('\n') || ''
 }
 
 function buildRoutineItems() {
   if (form.type !== 'routine') return []
 
-  const existingItems = props.activity?.routineItems || []
+  const existingItems = [...(props.activity?.routineItems || [])]
   return form.routineItemsText
     .split('\n')
     .map((item) => item.trim())
     .filter(Boolean)
-    .map((title, index) => ({
-      id: existingItems[index]?.id || createId('routine-item'),
-      title,
-      completed: existingItems[index]?.title === title ? Boolean(existingItems[index]?.completed) : false,
-    }))
+    .map((title) => {
+      const index = existingItems.findIndex((item) => item.title === title)
+      const existing = index === -1 ? null : existingItems.splice(index, 1)[0]
+      return { id: existing?.id || createId('routine-item'), title }
+    })
 }
 
 function submitForm() {
@@ -75,7 +75,7 @@ function submitForm() {
     date: form.date,
     time: form.time,
     repeat: form.repeat,
-    completed: form.completed,
+    repeatInterval: Math.max(1, Math.floor(Number(form.repeatInterval) || 1)),
     routineItems: buildRoutineItems(),
   })
 
@@ -113,8 +113,17 @@ watch(
         type="time"
         :placeholder="form.type === 'reminder' ? 'Recomendada' : 'Opcional'"
       />
-      <BaseSelect id="activity-repeat" v-model="form.repeat" label="Repeticion" :options="REPEAT_OPTIONS" />
+      <BaseSelect id="activity-repeat" v-model="form.repeat" label="Repetición" :options="REPEAT_OPTIONS" />
+      <label v-if="form.repeat === 'custom'" class="field" for="repeat-interval">
+        <span>Repetir cada cuántos días</span>
+        <input id="repeat-interval" v-model.number="form.repeatInterval" class="input" type="number" min="1" max="3650" step="1" required />
+      </label>
     </div>
+
+    <p v-if="form.repeat !== 'none'" class="muted">
+      El progreso se guarda por fecha. Editar o eliminar afecta a toda la serie.
+      <template v-if="form.repeat === 'monthly'"> Se repite el mismo día del mes; en meses sin ese día no aparece.</template>
+    </p>
 
     <BaseTextarea
       id="activity-description"

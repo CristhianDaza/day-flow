@@ -99,7 +99,7 @@ function editActivity(activity) {
           :activities="todayActivities"
           :categories="categoryStore.categories"
           @toggle-completed="activityStore.toggleCompleted"
-          @toggle-routine-item="activityStore.toggleRoutineItem($event.activityId, $event.itemId)"
+          @toggle-routine-item="activityStore.toggleRoutineItem($event.activityId, $event.itemId, $event.date)"
           @edit="editActivity"
           @delete="activityStore.deleteActivity"
         />

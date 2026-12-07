@@ -3,10 +3,23 @@ import { defineStore } from 'pinia'
 import { activityService } from '../services/activityService'
 import { createId } from '../utils/ids'
 import { getNowIso, getTodayDate } from '../utils/dates'
-import { filterActivities, sortActivitiesByTime } from '../utils/filters'
+import { activityForDate, filterActivities, sortActivitiesByTime } from '../utils/filters'
+
+function legacyState(activity) {
+  return {
+    completed: Boolean(activity.completed),
+    items: Object.fromEntries((activity.routineItems || []).map((item) => [item.id, Boolean(item.completed)])),
+  }
+}
 
 function normalizeActivity(payload) {
   const now = getNowIso()
+  const date = payload.date || getTodayDate()
+  const repeat = payload.repeat || 'none'
+  const routineItems = Array.isArray(payload.routineItems) ? payload.routineItems : []
+  const occurrences = payload.occurrences && typeof payload.occurrences === 'object'
+    ? payload.occurrences
+    : repeat !== 'none' ? { [date]: legacyState({ ...payload, routineItems }) } : {}
   return {
     id: payload.id || createId('activity'),
     title: payload.title?.trim() || '',
@@ -14,26 +27,23 @@ function normalizeActivity(payload) {
     type: payload.type || 'task',
     category: payload.category || 'Otro',
     priority: payload.priority || 'medium',
-    date: payload.date || getTodayDate(),
+    date,
     time: payload.time || '',
-    repeat: payload.repeat || 'none',
+    repeat,
+    repeatInterval: Math.max(1, Math.floor(Number(payload.repeatInterval) || 1)),
     completed: Boolean(payload.completed),
-    routineItems: Array.isArray(payload.routineItems) ? payload.routineItems : [],
+    routineItems,
+    occurrences,
     createdAt: payload.createdAt || now,
-    updatedAt: now,
+    updatedAt: payload.updatedAt || now,
   }
 }
 
 export const useActivityStore = defineStore('activities', () => {
   const activities = ref(activityService.list().map(normalizeActivity))
+  const todayActivities = computed(() => getFilteredActivities({ date: getTodayDate() }))
 
-  const todayActivities = computed(() =>
-    sortActivitiesByTime(filterActivities(activities.value, { date: getTodayDate() })),
-  )
-
-  function persist() {
-    activityService.save(activities.value)
-  }
+  function persist() { activityService.save(activities.value) }
 
   function createActivity(payload) {
     const activity = normalizeActivity(payload)
@@ -45,13 +55,22 @@ export const useActivityStore = defineStore('activities', () => {
   function updateActivity(id, payload) {
     const index = activities.value.findIndex((activity) => activity.id === id)
     if (index === -1) return null
-
-    activities.value[index] = normalizeActivity({
-      ...activities.value[index],
-      ...payload,
-      id,
-      createdAt: activities.value[index].createdAt,
-    })
+    const previous = activities.value[index]
+    const routineItems = (payload.routineItems || []).map((item) => ({
+      ...item,
+      completed: Boolean(previous.routineItems.find((old) => old.id === item.id)?.completed),
+    }))
+    const next = { ...previous, ...payload, routineItems, updatedAt: getNowIso() }
+    if (previous.repeat === 'none' && next.repeat !== 'none') {
+      next.occurrences = { ...previous.occurrences, [previous.date]: legacyState(previous) }
+    } else if (previous.repeat !== 'none' && next.repeat === 'none') {
+      const initial = activityForDate(previous, previous.date)
+      next.completed = initial.completed
+      next.routineItems = routineItems.map((item) => ({
+        ...item, completed: Boolean(initial.routineItems.find((old) => old.id === item.id)?.completed),
+      }))
+    }
+    activities.value[index] = normalizeActivity(next)
     persist()
     return activities.value[index]
   }
@@ -61,32 +80,45 @@ export const useActivityStore = defineStore('activities', () => {
     persist()
   }
 
-  function toggleCompleted(id) {
+  function toggleCompleted({ id, date }) {
     const activity = activities.value.find((item) => item.id === id)
     if (!activity) return
-
-    activity.completed = !activity.completed
+    const occurrenceDate = date || activity.date
+    const current = activityForDate(activity, occurrenceDate)
+    const completed = !current.completed
+    if (activity.repeat !== 'none') {
+      activity.occurrences[occurrenceDate] = {
+        completed,
+        items: Object.fromEntries(current.routineItems.map((item) => [item.id, completed])),
+      }
+    } else {
+      activity.completed = completed
+      if (activity.type === 'routine') activity.routineItems.forEach((item) => { item.completed = completed })
+    }
     activity.updatedAt = getNowIso()
     persist()
   }
 
-  function toggleRoutineItem(activityId, itemId) {
+  function toggleRoutineItem(activityId, itemId, date) {
     const activity = activities.value.find((item) => item.id === activityId)
-    const routineItem = activity?.routineItems.find((item) => item.id === itemId)
-    if (!activity || !routineItem) return
-
-    routineItem.completed = !routineItem.completed
-    activity.completed = activity.routineItems.every((item) => item.completed)
+    if (!activity || !activity.routineItems.some((item) => item.id === itemId)) return
+    const occurrenceDate = date || activity.date
+    if (activity.repeat !== 'none') {
+      const current = activityForDate(activity, occurrenceDate)
+      const items = Object.fromEntries(current.routineItems.map((item) => [item.id, item.id === itemId ? !item.completed : item.completed]))
+      activity.occurrences[occurrenceDate] = { items, completed: Object.values(items).every(Boolean) }
+    } else {
+      const item = activity.routineItems.find((entry) => entry.id === itemId)
+      item.completed = !item.completed
+      activity.completed = activity.routineItems.every((entry) => entry.completed)
+    }
     activity.updatedAt = getNowIso()
     persist()
   }
 
   function reassignCategory(fromCategory, toCategory = 'Otro') {
-    activities.value = activities.value.map((activity) =>
-      activity.category === fromCategory
-        ? { ...activity, category: toCategory, updatedAt: getNowIso() }
-        : activity,
-    )
+    activities.value = activities.value.map((activity) => activity.category === fromCategory
+      ? { ...activity, category: toCategory, updatedAt: getNowIso() } : activity)
     persist()
   }
 
@@ -96,27 +128,11 @@ export const useActivityStore = defineStore('activities', () => {
 
   function getStatsForDate(date) {
     const items = filterActivities(activities.value, { date })
-    const completed = items.filter((activity) => activity.completed)
-    const pending = items.filter((activity) => !activity.completed)
-
-    return {
-      total: items.length,
-      completed: completed.length,
-      pending: pending.length,
-      progress: items.length ? Math.round((completed.length / items.length) * 100) : 0,
-    }
+    const completed = items.filter((activity) => activity.completed).length
+    return { total: items.length, completed, pending: items.length - completed,
+      progress: items.length ? Math.round((completed / items.length) * 100) : 0 }
   }
 
-  return {
-    activities,
-    todayActivities,
-    createActivity,
-    updateActivity,
-    deleteActivity,
-    toggleCompleted,
-    toggleRoutineItem,
-    reassignCategory,
-    getFilteredActivities,
-    getStatsForDate,
-  }
+  return { activities, todayActivities, createActivity, updateActivity, deleteActivity,
+    toggleCompleted, toggleRoutineItem, reassignCategory, getFilteredActivities, getStatsForDate }
 })
