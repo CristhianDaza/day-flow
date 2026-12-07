@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import MetricIcon from '../dashboard/MetricIcon.vue'
 import { useActivityStore } from '../../stores/activityStore'
-import { formatDisplayDate, getTodayDate } from '../../utils/dates'
+import { formatDisplayDate, formatDateInput } from '../../utils/dates'
+import { clock } from '../../composables/clock'
 
 const route = useRoute()
 const activityStore = useActivityStore()
-const today = getTodayDate()
+const today = computed(() => formatDateInput(clock.value))
 
 const sections = [
   {
@@ -33,7 +34,7 @@ const sections = [
   },
 ]
 
-const todayStats = computed(() => activityStore.getStatsForDate(today))
+const todayStats = computed(() => activityStore.getStatsForDate(today.value))
 
 function isActive(path) {
   return path === '/' ? route.path === '/' : route.path === path || route.path.startsWith(`${path}/`)

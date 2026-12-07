@@ -4,6 +4,7 @@ import BaseButton from '../base/BaseButton.vue'
 import ActivityStatusBadge from './ActivityStatusBadge.vue'
 import { PRIORITY_LABELS, REPEAT_LABELS, TYPE_LABELS } from '../../constants/activityTypes'
 import { formatDisplayDate, isBeforeNow } from '../../utils/dates'
+import { clock } from '../../composables/clock'
 
 const props = defineProps({
   activity: {
@@ -19,7 +20,7 @@ const overdue = computed(
   () =>
     props.activity.type === 'reminder' &&
     !props.activity.completed &&
-    isBeforeNow(props.activity.occurrenceDate || props.activity.date, props.activity.time),
+    isBeforeNow(props.activity.occurrenceDate || props.activity.date, props.activity.time, clock.value),
 )
 </script>
 

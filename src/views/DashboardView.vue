@@ -8,23 +8,22 @@ import SummaryCard from '../components/dashboard/SummaryCard.vue'
 import ProgressRing from '../components/dashboard/ProgressRing.vue'
 import { useActivityStore } from '../stores/activityStore'
 import { useCategoryStore } from '../stores/categoryStore'
-import { getTodayDate, formatDisplayDate, isBeforeNow } from '../utils/dates'
+import { formatDateInput, formatDisplayDate } from '../utils/dates'
+import { clock } from '../composables/clock'
+import { getUpcomingReminders } from '../utils/reminders'
+import { notificationPermission, notificationError, requestReminderPermission } from '../services/reminderNotifications'
 
 const activityStore = useActivityStore()
 const categoryStore = useCategoryStore()
 const showForm = ref(false)
 const editingActivity = ref(null)
-const today = getTodayDate()
+const today = computed(() => formatDateInput(clock.value))
 
-const stats = computed(() => activityStore.getStatsForDate(today))
+const stats = computed(() => activityStore.getStatsForDate(today.value))
 const todayActivities = computed(() => activityStore.todayActivities)
 const pendingActivities = computed(() => todayActivities.value.filter((activity) => !activity.completed))
 const completedActivities = computed(() => todayActivities.value.filter((activity) => activity.completed))
-const upcomingReminders = computed(() =>
-  activityStore.activities
-    .filter((activity) => activity.type === 'reminder' && !activity.completed && !isBeforeNow(activity.date, activity.time))
-    .slice(0, 4),
-)
+const upcomingReminders = computed(() => getUpcomingReminders(activityStore.activities, clock.value))
 
 function saveActivity(payload) {
   if (editingActivity.value) {
@@ -106,14 +105,20 @@ function editActivity(activity) {
       </BaseCard>
 
       <BaseCard class="stack">
-        <h2>Proximos recordatorios</h2>
+        <h2>Próximos recordatorios</h2>
         <div v-if="upcomingReminders.length" class="mini-list">
           <article v-for="reminder in upcomingReminders" :key="reminder.id">
             <strong>{{ reminder.title }}</strong>
-            <span>{{ formatDisplayDate(reminder.date) }} {{ reminder.time }}</span>
+            <span>{{ formatDisplayDate(reminder.occurrenceDate) }} {{ reminder.time || 'Sin hora' }}</span>
           </article>
         </div>
-        <p v-else class="muted">No hay recordatorios pendientes proximos.</p>
+        <p v-else class="muted">No hay recordatorios pendientes próximos.</p>
+        <p class="muted">Los avisos requieren una hora, permiso del navegador y mantener DayFlow abierto. Si el navegador suspende la pestaña, un aviso puede perderse; no se envían avisos atrasados de más de 90 segundos.</p>
+        <BaseButton v-if="notificationPermission === 'default'" variant="secondary" @click="requestReminderPermission">Activar notificaciones</BaseButton>
+        <p v-else-if="notificationPermission === 'granted'" class="save-message">Notificaciones permitidas en este navegador.</p>
+        <p v-else-if="notificationPermission === 'denied'" class="muted">Las notificaciones están bloqueadas. Puedes habilitarlas en los permisos del navegador.</p>
+        <p v-else class="muted">Las notificaciones no están disponibles en este navegador.</p>
+        <p v-if="notificationError" class="storage-error" role="alert">{{ notificationError }}</p>
       </BaseCard>
     </div>
   </section>

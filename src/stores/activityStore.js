@@ -4,6 +4,8 @@ import { activityService } from '../services/activityService'
 import { createId } from '../utils/ids'
 import { getNowIso, getTodayDate } from '../utils/dates'
 import { activityForDate, filterActivities, sortActivitiesByTime } from '../utils/filters'
+import { clock } from '../composables/clock'
+import { formatDateInput } from '../utils/dates'
 
 function legacyState(activity) {
   return {
@@ -41,7 +43,7 @@ function normalizeActivity(payload) {
 
 export const useActivityStore = defineStore('activities', () => {
   const activities = ref(activityService.list().map(normalizeActivity))
-  const todayActivities = computed(() => getFilteredActivities({ date: getTodayDate() }))
+  const todayActivities = computed(() => getFilteredActivities({ date: formatDateInput(clock.value) }))
 
   function persist() { activityService.save(activities.value) }
 

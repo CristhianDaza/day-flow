@@ -24,7 +24,7 @@ export function formatDisplayDate(value) {
   }).format(new Date(year, month - 1, day))
 }
 
-export function isBeforeNow(date, time) {
+export function isBeforeNow(date, time, now = new Date()) {
   if (!date || !time) return false
-  return new Date(`${date}T${time}`) < new Date()
+  return new Date(`${date}T${time}`) < now
 }
