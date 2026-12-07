@@ -8,7 +8,12 @@ defineProps({
   },
 })
 
-defineEmits(['edit', 'delete'])
+const emit = defineEmits(['edit', 'delete'])
+function confirmDelete(category) {
+  if (window.confirm(`¿Eliminar la categoría “${category.name}”? Sus actividades pasarán a “Otro”.`)) {
+    emit('delete', category.id)
+  }
+}
 </script>
 
 <template>
@@ -23,7 +28,7 @@ defineEmits(['edit', 'delete'])
         <BaseButton
           variant="danger"
           :disabled="category.name === 'Otro'"
-          @click="$emit('delete', category.id)"
+          @click="confirmDelete(category)"
         >
           Eliminar
         </BaseButton>

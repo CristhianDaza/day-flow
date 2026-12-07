@@ -18,6 +18,11 @@ const unclassifiedActivities = computed(
   () => activityStore.activities.filter((activity) => activity.category === 'Otro').length,
 )
 
+function deleteCategory(id) {
+  categoryStore.deleteCategory(id)
+  if (editingCategory.value?.id === id) editingCategory.value = null
+}
+
 function saveCategory(payload) {
   if (editingCategory.value) {
     categoryStore.updateCategory(editingCategory.value.id, payload)
@@ -82,7 +87,7 @@ function saveCategory(payload) {
         <CategoryList
           :categories="categoryStore.categories"
           @edit="editingCategory = $event"
-          @delete="categoryStore.deleteCategory"
+          @delete="deleteCategory"
         />
       </BaseCard>
     </div>

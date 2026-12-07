@@ -436,3 +436,51 @@
   border-radius: var(--radius);
   background: #482031;
 }
+
+.filter-panel {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.filter-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filter-shortcuts [aria-pressed='true'] {
+  border-color: var(--primary);
+  color: #fff;
+  background: rgba(29, 78, 216, 0.45);
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+@media (max-width: 980px) {
+  .summary-card,
+  .progress-card {
+    min-height: 5.5rem;
+    padding: 0.8rem;
+  }
+
+  .summary-card {
+    gap: 0.6rem;
+  }
+
+  .summary-card__icon {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .summary-card__content strong {
+    overflow-wrap: anywhere;
+    font-size: 1.25rem;
+  }
+
+  .summary-card__content span {
+    font-size: 0.83rem;
+  }
+}

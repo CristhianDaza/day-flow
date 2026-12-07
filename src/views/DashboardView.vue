@@ -35,6 +35,11 @@ function saveActivity(payload) {
   showForm.value = false
 }
 
+function toggleForm() {
+  if (showForm.value) editingActivity.value = null
+  showForm.value = !showForm.value
+}
+
 function editActivity(activity) {
   editingActivity.value = activity
   showForm.value = true
@@ -49,7 +54,7 @@ function editActivity(activity) {
         <h1>Dashboard</h1>
         <p class="page-description">Tu panorama diario de actividades, pendientes y avance.</p>
       </div>
-      <BaseButton @click="showForm = !showForm">{{ showForm ? 'Cerrar' : 'Nueva actividad' }}</BaseButton>
+      <BaseButton @click="toggleForm">{{ showForm ? 'Cerrar' : 'Nueva actividad' }}</BaseButton>
     </header>
 
     <BaseCard v-if="showForm" class="stack">

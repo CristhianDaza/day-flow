@@ -53,6 +53,11 @@ function saveActivity(payload) {
   showForm.value = false
 }
 
+function toggleForm() {
+  if (showForm.value) editingActivity.value = null
+  showForm.value = !showForm.value
+}
+
 function editActivity(activity) {
   editingActivity.value = activity
   showForm.value = true
@@ -79,7 +84,7 @@ watch(
         <h1>{{ viewTitle }}</h1>
         <p class="page-description">{{ viewDescription }}</p>
       </div>
-      <BaseButton @click="showForm = !showForm">{{ showForm ? 'Cerrar' : 'Nueva actividad' }}</BaseButton>
+      <BaseButton @click="toggleForm">{{ showForm ? 'Cerrar' : 'Nueva actividad' }}</BaseButton>
     </header>
 
     <BaseCard v-if="showForm" class="stack">

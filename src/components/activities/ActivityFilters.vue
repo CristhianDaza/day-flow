@@ -3,6 +3,7 @@ import BaseButton from '../base/BaseButton.vue'
 import BaseInput from '../base/BaseInput.vue'
 import BaseSelect from '../base/BaseSelect.vue'
 import { ACTIVITY_TYPES } from '../../constants/activityTypes'
+import { getTodayDate } from '../../utils/dates'
 
 defineProps({
   modelValue: {
@@ -20,6 +21,12 @@ defineEmits(['update:modelValue'])
 </script>
 
 <template>
+  <div class="filter-panel">
+  <div class="filter-shortcuts" aria-label="Accesos rápidos de fecha">
+    <BaseButton variant="secondary" :aria-pressed="modelValue.date === getTodayDate()" @click="$emit('update:modelValue', { ...modelValue, date: getTodayDate() })">Hoy</BaseButton>
+    <BaseButton variant="secondary" :aria-pressed="!modelValue.date" @click="$emit('update:modelValue', { ...modelValue, date: '' })">Todas las fechas</BaseButton>
+  </div>
+  <p v-if="!modelValue.date" class="muted">Las actividades repetidas se muestran una vez, con su fecha inicial.</p>
   <div class="filters">
     <BaseInput
       id="filter-date"
@@ -30,7 +37,7 @@ defineEmits(['update:modelValue'])
     />
     <BaseSelect
       id="filter-category"
-      label="Categoria"
+      label="Categoría"
       :model-value="modelValue.category"
       :options="[{ value: '', label: 'Todas' }, ...categories.map((category) => ({ value: category.name, label: category.name }))]"
       @update:model-value="$emit('update:modelValue', { ...modelValue, category: $event })"
@@ -56,9 +63,10 @@ defineEmits(['update:modelValue'])
     />
     <BaseButton
       variant="ghost"
-      @click="$emit('update:modelValue', { date: modelValue.date, category: '', type: lockedType || '', status: '' })"
+      @click="$emit('update:modelValue', { date: '', category: '', type: lockedType || '', status: '' })"
     >
-      Limpiar
+      Limpiar filtros
     </BaseButton>
+  </div>
   </div>
 </template>

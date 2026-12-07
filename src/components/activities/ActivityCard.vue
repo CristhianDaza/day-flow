@@ -14,7 +14,14 @@ const props = defineProps({
   category: Object,
 })
 
-defineEmits(['toggle-completed', 'toggle-routine-item', 'edit', 'delete'])
+const emit = defineEmits(['toggle-completed', 'toggle-routine-item', 'edit', 'delete'])
+
+function confirmDelete() {
+  const message = props.activity.repeat !== 'none'
+    ? `¿Eliminar “${props.activity.title}” y todas sus repeticiones?`
+    : `¿Eliminar “${props.activity.title}”?`
+  if (window.confirm(message)) emit('delete', props.activity.id)
+}
 
 const overdue = computed(
   () =>
@@ -60,8 +67,8 @@ const overdue = computed(
       <BaseButton variant="ghost" @click="$emit('toggle-completed', { id: activity.id, date: activity.occurrenceDate })">
         {{ activity.completed ? 'Reabrir' : 'Completar' }}
       </BaseButton>
-      <BaseButton variant="secondary" @click="$emit('edit', activity)">Editar</BaseButton>
-      <BaseButton variant="danger" @click="$emit('delete', activity.id)">Eliminar</BaseButton>
+      <BaseButton variant="secondary" :aria-label="`Editar ${activity.title}`" @click="$emit('edit', activity)">Editar</BaseButton>
+      <BaseButton variant="danger" :aria-label="`Eliminar ${activity.title}`" @click="confirmDelete">Eliminar</BaseButton>
     </div>
   </article>
 </template>
