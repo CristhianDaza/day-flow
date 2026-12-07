@@ -348,8 +348,20 @@
 
 .category-row__info {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
+  min-width: 0;
   gap: 0.7rem;
+}
+
+.category-row__info strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.category-row__actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 .mini-list article {
@@ -403,20 +415,17 @@
   }
 
   .activity-card__header,
-  .category-row,
   .mini-list article {
     flex-direction: column;
     align-items: flex-start;
   }
 
   .activity-actions,
-  .category-row__actions,
   .form-actions {
     width: 100%;
   }
 
   .activity-actions .base-button,
-  .category-row__actions .base-button,
   .form-actions .base-button {
     flex: 1 1 9rem;
   }
