@@ -421,3 +421,18 @@
     flex: 1 1 9rem;
   }
 }
+
+.storage-alert,
+.storage-error {
+  color: #ffe4e9;
+  font-weight: 700;
+}
+
+.storage-alert {
+  max-width: 1180px;
+  margin: 0 auto 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  border-radius: var(--radius);
+  background: #482031;
+}

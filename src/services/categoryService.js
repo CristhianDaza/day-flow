@@ -21,10 +21,15 @@ export const categoryService = {
     }
 
     const defaults = DEFAULT_CATEGORIES.map(withTimestamps)
-    writeCollection(STORAGE_KEY, defaults)
+    try {
+      writeCollection(STORAGE_KEY, defaults)
+    } catch {
+      // Keep the app usable and preserve unreadable stored data.
+    }
     return defaults
   },
   save(categories) {
     writeCollection(STORAGE_KEY, categories)
   },
 }
+
